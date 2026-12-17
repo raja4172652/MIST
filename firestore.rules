@@ -1,0 +1,315 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidExchange(exchange) {
+      return exchange in ['NSE', 'BSE'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.riskAppetite in ['CONSERVATIVE', 'MODERATE', 'AGGRESSIVE'] &&
+             data.defaultCapitalInr is number && data.defaultCapitalInr > 0 && data.defaultCapitalInr <= 1000000000 &&
+             data.maxDailyLossPct is number && data.maxDailyLossPct >= 0.1 && data.maxDailyLossPct <= 25.0 &&
+             data.subscriptionTier in ['FREE', 'PREMIUM_PREVIEW'] &&
+             data.acceptedDisclosure is bool;
+    }
+
+    function isValidWatchlistItem(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 30 &&
+             isValidExchange(data.exchange) &&
+             data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120 &&
+             data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 60 &&
+             data.notes is string && data.notes.size() <= 300;
+    }
+
+    function isValidPaperAccount(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.startingCapitalInr is number && data.startingCapitalInr > 0 && data.startingCapitalInr <= 100000000 &&
+             data.cashBalanceInr is number && data.cashBalanceInr >= 0 && data.cashBalanceInr <= 1000000000 &&
+             data.realizedPnlInr is number &&
+             data.totalTrades is int && data.totalTrades >= 0 &&
+             data.winningTrades is int && data.winningTrades >= 0 && data.winningTrades <= data.totalTrades;
+    }
+
+    function isValidPaperPosition(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 30 &&
+             isValidExchange(data.exchange) &&
+             data.side in ['LONG', 'SHORT'] &&
+             data.quantity is int && data.quantity > 0 && data.quantity <= 1000000 &&
+             data.avgEntryPrice is number && data.avgEntryPrice > 0 &&
+             data.stopLoss is number && data.stopLoss >= 0 &&
+             data.targetPrice is number && data.targetPrice >= 0 &&
+             data.simulated is bool && data.simulated == true;
+    }
+
+    function isValidPaperOrder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 30 &&
+             isValidExchange(data.exchange) &&
+             data.side in ['BUY', 'SELL'] &&
+             data.orderType in ['MARKET', 'LIMIT'] &&
+             data.quantity is int && data.quantity > 0 && data.quantity <= 1000000 &&
+             data.fillPrice is number && data.fillPrice > 0 &&
+             data.realizedPnl is number &&
+             data.status == 'FILLED_SIMULATED' &&
+             data.simulated is bool && data.simulated == true;
+    }
+
+    function isValidJournalEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 30 &&
+             isValidExchange(data.exchange) &&
+             data.direction in ['LONG', 'SHORT'] &&
+             data.strategy is string && data.strategy.size() >= 1 && data.strategy.size() <= 60 &&
+             data.entryPrice is number && data.entryPrice > 0 &&
+             data.exitPrice is number && data.exitPrice >= 0 &&
+             data.stopLoss is number && data.stopLoss >= 0 &&
+             data.quantity is int && data.quantity > 0 && data.quantity <= 1000000 &&
+             data.pnlInr is number &&
+             data.riskRewardRatio is number && data.riskRewardRatio >= 0 && data.riskRewardRatio <= 100 &&
+             data.emotionTag is string && data.emotionTag.size() >= 1 && data.emotionTag.size() <= 40 &&
+             data.notes is string && data.notes.size() <= 1000 &&
+             data.mistakeTag is string && data.mistakeTag.size() <= 100 &&
+             data.status in ['OPEN', 'CLOSED'];
+    }
+
+    function isValidAlertRule(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 30 &&
+             isValidExchange(data.exchange) &&
+             data.conditionType in ['PRICE_ABOVE', 'PRICE_BELOW', 'RSI_OVERBOUGHT', 'RSI_OVERSOLD', 'VOLUME_SPIKE', 'BREAKOUT'] &&
+             data.threshold is number &&
+             data.active is bool &&
+             data.triggered is bool &&
+             data.note is string && data.note.size() <= 200;
+    }
+
+    function isValidEducationProgress(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.lessonId is string && data.lessonId.size() >= 1 && data.lessonId.size() <= 60 &&
+             data.completed is bool &&
+             data.quizScore is int && data.quizScore >= 0 && data.quizScore <= 100;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'riskAppetite', 'defaultCapitalInr', 'maxDailyLossPct', 'subscriptionTier', 'acceptedDisclosure', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'riskAppetite', 'defaultCapitalInr', 'maxDailyLossPct', 'subscriptionTier', 'acceptedDisclosure', 'createdAt', 'updatedAt']) &&
+                       incoming().subscriptionTier == 'FREE' &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().subscriptionTier == existing().subscriptionTier &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'riskAppetite', 'defaultCapitalInr', 'maxDailyLossPct', 'acceptedDisclosure', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /watchlists/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'symbol', 'exchange', 'companyName', 'sector', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'symbol', 'exchange', 'companyName', 'sector', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidWatchlistItem(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidWatchlistItem(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /paper_account/{accountId} {
+        allow get: if isOwner(userId) && isValidId(accountId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(accountId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'startingCapitalInr', 'cashBalanceInr', 'realizedPnlInr', 'totalTrades', 'winningTrades', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'startingCapitalInr', 'cashBalanceInr', 'realizedPnlInr', 'totalTrades', 'winningTrades', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidPaperAccount(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(accountId) &&
+                         isValidPaperAccount(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['startingCapitalInr', 'cashBalanceInr', 'realizedPnlInr', 'totalTrades', 'winningTrades', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(accountId);
+      }
+
+      match /paper_positions/{positionId} {
+        allow get: if isOwner(userId) && isValidId(positionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(positionId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'symbol', 'exchange', 'side', 'quantity', 'avgEntryPrice', 'stopLoss', 'targetPrice', 'simulated', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'symbol', 'exchange', 'side', 'quantity', 'avgEntryPrice', 'stopLoss', 'targetPrice', 'simulated', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidPaperPosition(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(positionId) &&
+                         isValidPaperPosition(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'avgEntryPrice', 'stopLoss', 'targetPrice', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(positionId);
+      }
+
+      match /paper_orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'symbol', 'exchange', 'side', 'orderType', 'quantity', 'fillPrice', 'realizedPnl', 'status', 'simulated', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'symbol', 'exchange', 'side', 'orderType', 'quantity', 'fillPrice', 'realizedPnl', 'status', 'simulated', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidPaperOrder(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(orderId);
+      }
+
+      match /journal_entries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'symbol', 'exchange', 'direction', 'strategy', 'entryPrice', 'exitPrice', 'stopLoss', 'quantity', 'pnlInr', 'riskRewardRatio', 'emotionTag', 'notes', 'mistakeTag', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'symbol', 'exchange', 'direction', 'strategy', 'entryPrice', 'exitPrice', 'stopLoss', 'quantity', 'pnlInr', 'riskRewardRatio', 'emotionTag', 'notes', 'mistakeTag', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidJournalEntry(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidJournalEntry(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['exitPrice', 'stopLoss', 'pnlInr', 'riskRewardRatio', 'emotionTag', 'notes', 'mistakeTag', 'status', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /price_alerts/{alertId} {
+        allow get: if isOwner(userId) && isValidId(alertId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'symbol', 'exchange', 'conditionType', 'threshold', 'active', 'triggered', 'note', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'symbol', 'exchange', 'conditionType', 'threshold', 'active', 'triggered', 'note', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidAlertRule(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         isValidAlertRule(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['threshold', 'active', 'triggered', 'note', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(alertId);
+      }
+
+      match /education_progress/{lessonId} {
+        allow get: if isOwner(userId) && isValidId(lessonId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(lessonId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'lessonId', 'completed', 'quizScore', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'lessonId', 'completed', 'quizScore', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidEducationProgress(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(lessonId) &&
+                         isValidEducationProgress(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'quizScore', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(lessonId);
+      }
+    }
+  }
+}

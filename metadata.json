@@ -1,0 +1,6 @@
+{
+  "name": "ArthaAI",
+  "description": "AI-powered NSE/BSE trading research, technical analysis, paper trading, risk management, trading journal, and financial education platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

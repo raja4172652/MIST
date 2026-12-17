@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated trader profile, risk preferences, and disclosure state",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "riskAppetite": { "type": "string", "enum": ["CONSERVATIVE", "MODERATE", "AGGRESSIVE"] },
+        "defaultCapitalInr": { "type": "number" },
+        "maxDailyLossPct": { "type": "number" },
+        "subscriptionTier": { "type": "string", "enum": ["FREE", "PREMIUM_PREVIEW"] },
+        "acceptedDisclosure": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "email", "riskAppetite", "defaultCapitalInr", "maxDailyLossPct", "subscriptionTier", "acceptedDisclosure", "createdAt", "updatedAt"]
+    },
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "Tracked NSE/BSE equity in user watchlist",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "exchange": { "type": "string", "enum": ["NSE", "BSE"] },
+        "companyName": { "type": "string" },
+        "sector": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "symbol", "exchange", "companyName", "sector", "notes", "createdAt", "updatedAt"]
+    },
+    "PaperAccount": {
+      "title": "PaperAccount",
+      "description": "Virtual paper trading capital and realized P&L summary",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "startingCapitalInr": { "type": "number" },
+        "cashBalanceInr": { "type": "number" },
+        "realizedPnlInr": { "type": "number" },
+        "totalTrades": { "type": "integer" },
+        "winningTrades": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "startingCapitalInr", "cashBalanceInr", "realizedPnlInr", "totalTrades", "winningTrades", "createdAt", "updatedAt"]
+    },
+    "PaperPosition": {
+      "title": "PaperPosition",
+      "description": "Open simulated paper trading position",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "exchange": { "type": "string", "enum": ["NSE", "BSE"] },
+        "side": { "type": "string", "enum": ["LONG", "SHORT"] },
+        "quantity": { "type": "integer" },
+        "avgEntryPrice": { "type": "number" },
+        "stopLoss": { "type": "number" },
+        "targetPrice": { "type": "number" },
+        "simulated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "symbol", "exchange", "side", "quantity", "avgEntryPrice", "stopLoss", "targetPrice", "simulated", "createdAt", "updatedAt"]
+    },
+    "PaperOrder": {
+      "title": "PaperOrder",
+      "description": "Simulated paper trade fill log",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "exchange": { "type": "string", "enum": ["NSE", "BSE"] },
+        "side": { "type": "string", "enum": ["BUY", "SELL"] },
+        "orderType": { "type": "string", "enum": ["MARKET", "LIMIT"] },
+        "quantity": { "type": "integer" },
+        "fillPrice": { "type": "number" },
+        "realizedPnl": { "type": "number" },
+        "status": { "type": "string", "enum": ["FILLED_SIMULATED"] },
+        "simulated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "symbol", "exchange", "side", "orderType", "quantity", "fillPrice", "realizedPnl", "status", "simulated", "createdAt", "updatedAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Trader journal entry with strategy, R:R, emotion, and mistake analysis",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "exchange": { "type": "string", "enum": ["NSE", "BSE"] },
+        "direction": { "type": "string", "enum": ["LONG", "SHORT"] },
+        "strategy": { "type": "string" },
+        "entryPrice": { "type": "number" },
+        "exitPrice": { "type": "number" },
+        "stopLoss": { "type": "number" },
+        "quantity": { "type": "integer" },
+        "pnlInr": { "type": "number" },
+        "riskRewardRatio": { "type": "number" },
+        "emotionTag": { "type": "string" },
+        "notes": { "type": "string" },
+        "mistakeTag": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "symbol", "exchange", "direction", "strategy", "entryPrice", "exitPrice", "stopLoss", "quantity", "pnlInr", "riskRewardRatio", "emotionTag", "notes", "mistakeTag", "status", "createdAt", "updatedAt"]
+    },
+    "AlertRule": {
+      "title": "AlertRule",
+      "description": "Price, RSI, volume, or breakout alert rule",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "exchange": { "type": "string", "enum": ["NSE", "BSE"] },
+        "conditionType": { "type": "string", "enum": ["PRICE_ABOVE", "PRICE_BELOW", "RSI_OVERBOUGHT", "RSI_OVERSOLD", "VOLUME_SPIKE", "BREAKOUT"] },
+        "threshold": { "type": "number" },
+        "active": { "type": "boolean" },
+        "triggered": { "type": "boolean" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "symbol", "exchange", "conditionType", "threshold", "active", "triggered", "note", "createdAt", "updatedAt"]
+    },
+    "EducationProgress": {
+      "title": "EducationProgress",
+      "description": "Completed trading education lesson and quiz score",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "lessonId": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "quizScore": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "lessonId", "completed", "quizScore", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and risk management configuration"
+    },
+    "/users/{userId}/watchlists/{itemId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "User NSE/BSE stock watchlist"
+    },
+    "/users/{userId}/paper_account/{accountId}": {
+      "schema": { "$ref": "#/entities/PaperAccount" },
+      "description": "User virtual paper trading capital summary"
+    },
+    "/users/{userId}/paper_positions/{positionId}": {
+      "schema": { "$ref": "#/entities/PaperPosition" },
+      "description": "Open simulated paper positions"
+    },
+    "/users/{userId}/paper_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/PaperOrder" },
+      "description": "Immutable simulated paper order history"
+    },
+    "/users/{userId}/journal_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "User trading journal logs"
+    },
+    "/users/{userId}/price_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/AlertRule" },
+      "description": "User price and technical alerts"
+    },
+    "/users/{userId}/education_progress/{lessonId}": {
+      "schema": { "$ref": "#/entities/EducationProgress" },
+      "description": "User lesson completion and quiz progress"
+    }
+  }
+}
